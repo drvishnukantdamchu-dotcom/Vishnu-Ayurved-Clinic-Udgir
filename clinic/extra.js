@@ -167,6 +167,7 @@ function barList(title, items, fmt){                       // comparing categori
     h('span',{class:'val'},(fmt?fmt(x.value):x.value)+(fmt?'':' ('+Math.round(x.value/total*100)+'%)')))));
 }
 const tally = (rows,key)=>{ const m = new Map(); rows.forEach(r=>{ const k = key(r); if(k) m.set(k,(m.get(k)||0)+1); }); return [...m.entries()].sort((a,b)=>b[1]-a[1]).map(([label,value])=>({label,value})); };
+X.colChart = colChart; X.barList = barList; X.tally = tally;
 X.reportsExtra = async function(m, visits, redraw){
   const today = U.todayIST(), y = parseInt(today.slice(0,4),10), mo = parseInt(today.slice(5,7),10), months = [];
   for(let i=11;i>=0;i--){ let mm = mo-i, yy = y; while(mm<1){ mm+=12; yy--; } months.push({key:yy+'-'+String(mm).padStart(2,'0'),label:U.lang==='mr'?MON[mm-1]:MON_EN[mm-1],full:(U.lang==='mr'?MON[mm-1]:MON_EN[mm-1])+' '+yy,n:0,nw:0,fee:0}); }

@@ -38,6 +38,7 @@ function pkSheet(s, done){
       modeChips(s),
       field(t('द्रव्य / निरीक्षण','Dravya / observations'),inp('notes',{maxlength:400})),
       h('div',{class:'row'},
+        s.patient_id && h('button',{class:'btn',onclick:()=>{ close(); VA.m.consentSheet(mem.P.get(s.patient_id),{proc:VA.m.procKey(s.procedure)}); }},t('संमतीपत्र','Consent form')),
         !isNew && h('button',{class:'btn danger',onclick:async()=>{ if(await ask(t('हे सत्र हटवायचे?','Delete this session?'),t('हटवा','Delete'),true)){ await db.put('pk',Object.assign({},s,{deleted:true})); close(); done(); } }},t('हटवा','Delete')),
         h('button',{class:'btn grow',onclick:close},t('रद्द','Cancel')),
         h('button',{class:'btn primary grow',onclick:save},t('जतन करा','Save'))));
@@ -48,6 +49,7 @@ async function viewPk(){
   const all = (await db.all('pk')).filter(s=>!s.deleted), day = state.entryDate, today = U.todayIST();
   m.append(h('div',{class:'day'},h('h2',{class:'grow'},t('पंचकर्म','Panchakarma')),
     h('input',{type:'date',value:day,max:today,'aria-label':t('नोंदीची तारीख','Entry date'),onchange:e=>{ U.setEntryDate(e.target.value); viewPk(); }}),
+    h('button',{class:'btn',onclick:()=>VA.m.consentSheet(null,{})},t('संमतीपत्रे','Consent forms')),
     h('button',{class:'btn primary',onclick:()=>pkSheet({},viewPk)},'＋ '+t('नवीन','New'))));
   if(U.backdated()) m.append(h('div',{class:'banner'},t('मागील तारखेच्या नोंदी चालू: ','Back-dated entry is on: '),h('b',null,dmy(day))));
   /* running courses: last session done is below the planned total */
@@ -79,16 +81,18 @@ async function viewReports(){
   const today = U.todayIST(), mStart = today.slice(0,8)+'01';
   if(!range) range = {from:mStart, to:today, key:'month'};
   const presets = [['today',t('आज','Today'),today,today],['7',t('७ दिवस','7 days'),addDays(today,-6),today],['month',t('हा महिना','This month'),mStart,today],
-    ['last',t('मागचा महिना','Last month'),addDays(mStart,-1).slice(0,8)+'01',addDays(mStart,-1)],['year',t('हे वर्ष','This year'),today.slice(0,5)+'01-01',today]];
+    ['last',t('मागचा महिना','Last month'),addDays(mStart,-1).slice(0,8)+'01',addDays(mStart,-1)],['year',t('हे वर्ष','This year'),today.slice(0,5)+'01-01',today],['all',t('सर्व काळ','All time'),'2000-01-01',today]];
   const fromIn = h('input',{type:'date',value:range.from,max:today,'aria-label':t('पासून','From'),onchange:e=>{ range={from:e.target.value||range.from,to:range.to,key:''}; viewReports(); }});
   const toIn = h('input',{type:'date',value:range.to,max:today,'aria-label':t('पर्यंत','To'),onchange:e=>{ range={from:range.from,to:e.target.value||range.to,key:''}; viewReports(); }});
   m.append(h('h2',{style:'margin-bottom:.5rem'},t('रिपोर्ट्स','Reports')),
     h('div',{class:'chips noprint'},presets.map(p=>h('button',{class:'chip','aria-pressed':String(range.key===p[0]),onclick:()=>{ range={from:p[2],to:p[3],key:p[0]}; viewReports(); }},p[1]))),
-    h('div',{class:'row noprint',style:'margin-bottom:.8rem'},h('div',{class:'grow'},fromIn),h('span',null,t('ते','to')),h('div',{class:'grow'},toIn)));
+    h('div',{class:'row noprint',style:'margin-bottom:.8rem'},h('div',{class:'grow'},fromIn),h('span',null,t('ते','to')),h('div',{class:'grow'},toIn)),
+    VA.m.filterBar(viewReports));
   if(range.from>range.to){ m.append(h('div',{class:'banner'},t('सुरुवातीची तारीख शेवटच्या तारखेआधी हवी.','The start date must be before the end date.'))); return; }
-  const visits = (await db.byIndex('visits','visit_date',IDBKeyRange.bound(range.from,range.to))).filter(v=>!v.deleted && v.status!=='waiting' && mem.P.has(v.patient_id))
-    .sort((a,b)=>a.visit_date.localeCompare(b.visit_date)||(a.created_at||'').localeCompare(b.created_at||''));
-  const pk = (await db.byIndex('pk','session_date',IDBKeyRange.bound(range.from,range.to))).filter(s=>!s.deleted && mem.P.has(s.patient_id));
+  const visits = VA.m.applyFilter((await db.byIndex('visits','visit_date',IDBKeyRange.bound(range.from,range.to))).filter(v=>!v.deleted && v.status!=='waiting' && mem.P.has(v.patient_id))
+    .sort((a,b)=>a.visit_date.localeCompare(b.visit_date)||(a.created_at||'').localeCompare(b.created_at||'')));
+  const seen = new Set(visits.map(v=>v.patient_id));       // with a filter on, Panchakarma figures follow the same patients
+  const pk = (await db.byIndex('pk','session_date',IDBKeyRange.bound(range.from,range.to))).filter(s=>!s.deleted && mem.P.has(s.patient_id) && (!VA.m.filterOn() || seen.has(s.patient_id)));
   const isNew = v=> (mem.stat.get(v.patient_id)||{}).first===v.visit_date;
   const sum = (rows,f)=> rows.filter(f).reduce((s,r)=>s+num(r.fee),0);
   const nNew = visits.filter(isNew).length;
@@ -105,7 +109,7 @@ async function viewReports(){
   const dx = new Map(); visits.forEach(v=>{ const k=(v.dx_ayur||v.dx_modern||'').trim(); if(k) dx.set(k,(dx.get(k)||0)+1); });
   const topDx = [...dx.entries()].sort((a,b)=>b[1]-a[1]).slice(0,8);
   if(topDx.length) m.append(h('div',{class:'card'},h('h3',{style:'margin-bottom:.3rem'},t('जास्त आढळलेली निदाने','Most recorded diagnoses')),
-    topDx.map(([k,n])=>h('div',{class:'row',style:'padding:.15rem 0'},h('span',{class:'grow'},k),h('b',null,n)))));
+    topDx.map(([k,n])=>h('button',{class:'item',title:t('या निदानाचे रुग्ण पहा','See patients with this diagnosis'),onclick:()=>{ VA.m.F.q = k; viewReports(); }},h('span',{class:'grow'},k),h('b',null,n)))));
 
   const head = [t('क्र.','No.'),t('दिनांक','Date'),t('रजि. नं.','Reg. no.'),t('नाव','Name'),t('वय/लिंग','Age/sex'),t('गाव','Village'),t('प्रकार','Type'),t('निदान','Diagnosis'),t('फी','Fee'),t('पद्धत','Mode')];
   const rows = visits.map((v,i)=>{ const p = mem.P.get(v.patient_id);
@@ -123,12 +127,7 @@ async function viewReports(){
 
   await VA.x.reportsExtra(m, visits, viewReports);
 
-  /* research: only consented patients, no name, mobile, village or exact dates */
-  const consented = [...mem.P.values()].filter(p=>p.research_consent && !p.demo).length;
-  m.append(h('div',{class:'card noprint'},h('h3',{style:'margin-bottom:.3rem'},t('संशोधनासाठी डेटा','Research data')),
-    h('p',{class:'small muted',style:'margin:.2rem 0 .6rem'},t('फक्त संमती दिलेल्या रुग्णांचा डेटा. नाव, मोबाईल, गाव आणि नेमक्या तारखा काढल्या जातात; वयोगट, प्रकृती, तक्रारी, निदान, चिकित्सा आणि उपशय राहतात. प्रकाशित करण्यापूर्वी फाईल एकदा स्वतः तपासा.','Consented patients only. Name, mobile, village and exact dates are removed; age band, prakriti, complaints, diagnosis, treatment and outcome stay. Check the file yourself before publishing it.')),
-    h('div',{class:'row'},h('span',{class:'grow'},t('संमती दिलेले रुग्ण: ','Consented patients: '),h('b',null,consented)),
-      h('button',{class:'btn primary',disabled:!consented,onclick:researchExport},t('संशोधन फाईल काढा','Make research file')))));
+  VA.m.reportsMore(m, visits);
 }
 async function sha(text){
   try{ const b = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
@@ -226,7 +225,7 @@ async function viewSetup(){
     h('div',{class:'row'},h('button',{class:'btn',onclick:async()=>download('va-clinic-backup-'+U.todayIST()+'.json',JSON.stringify(await db.exportAll()),'application/json')},t('Backup काढा','Download backup')),
       h('button',{class:'btn',onclick:()=>file.click()},t('Backup मधून आणा','Restore from backup')), file)));
 
-  VA.x.setupExtra(m, viewSetup);
+  VA.x.setupExtra(m, viewSetup); VA.m.setupExtra(m);
 
   /* demo data */
   const demos = [...mem.P.values()].filter(p=>p.demo).length;
@@ -264,12 +263,12 @@ async function removeDemo(){
 /* ---------- shell and start-up ---------- */
 const ICON = {
   today:'<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/>', pk:'<path d="M12 3c3 4 5 6.5 5 9a5 5 0 0 1-10 0c0-2.5 2-5 5-9zM5 21h14"/>',
-  reports:'<path d="M5 20V10M12 20V4M19 20v-7"/>', setup:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
+  reports:'<path d="M5 20V10M12 20V4M19 20v-7"/>', accounts:'<path d="M7 5h10M7 9h10M9.5 5c5 0 5 8 0 8H7l7 7"/>', setup:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>'};
 function shell(){
   const C = clinic();
   $('.top .name').replaceChildren(t('विष्णु आयुर्वेद ओपीडी','Vishnu Ayurved OPD'), h('small',null,C.doctor));
   const tabs = $('.tabs'); tabs.replaceChildren();
-  [['today',t('ओपीडी','OPD')],['pk',t('पंचकर्म','Panchakarma')],['reports',t('रिपोर्ट्स','Reports')],['setup',t('सेटअप','Setup')]].forEach(([v,label])=>{
+  [['today',t('ओपीडी','OPD')],['pk',t('पंचकर्म','Panchakarma')],['accounts',t('हिशोब','Accounts')],['reports',t('रिपोर्ट्स','Reports')],['setup',t('सेटअप','Setup')]].forEach(([v,label])=>{
     const b = h('button',{'data-v':v,'aria-current':state.view===v?'page':null,onclick:()=>go(v)}); b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">'+ICON[v]+'</svg>'; b.append(h('span',null,label)); tabs.append(b); });
   document.documentElement.lang = U.lang;
   pill();
@@ -297,9 +296,9 @@ async function boot(){
   $('#sync').addEventListener('click',()=>go('setup'));
   window.addEventListener('va-sync',()=>{ pill(); });
   window.addEventListener('va-pulled',()=>{ shell(); if(state.view!=='visit' && !document.querySelector('.sheet')) VA.views[state.view](); });
-  const start = {'#panchakarma':'pk','#reports':'reports','#clinic-setup':'setup'}[location.hash] || 'today';
+  const start = {'#panchakarma':'pk','#accounts':'accounts','#reports':'reports','#clinic-setup':'setup'}[location.hash] || 'today';
   await go(start);
-  window.addEventListener('hashchange',()=>{ const v = {'#today':'today','#panchakarma':'pk','#reports':'reports','#clinic-setup':'setup'}[location.hash]; if(v && v!==state.view) go(v); });
+  window.addEventListener('hashchange',()=>{ const v = {'#today':'today','#panchakarma':'pk','#accounts':'accounts','#reports':'reports','#clinic-setup':'setup'}[location.hash]; if(v && v!==state.view) go(v); });
   window.addEventListener('beforeunload',e=>{ if(state.dirty){ e.preventDefault(); e.returnValue=''; } });
   S.run();
   if(!VA.PREVIEW && 'serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});

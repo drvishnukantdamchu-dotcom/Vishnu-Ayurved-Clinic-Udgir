@@ -20,6 +20,7 @@ h2{font-size:1.35rem}h3{font-size:1.05rem}
 button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--pittal);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:root[data-motion=low] *,:root[data-motion=low] *::before,:root[data-motion=low] *::after{animation:none!important;transition:none!important}
 
 /* top bar: the letterhead in miniature */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:.7rem;padding:.55rem .9rem;background:linear-gradient(180deg,var(--vana2),var(--vana));color:#f5f4ea;border-bottom:2px solid var(--pittal)}
@@ -175,6 +176,59 @@ div.item{cursor:default}div.item:hover{background:none}
 .splash .coin{animation:coinTurn .8s cubic-bezier(.2,.7,.2,1) both}
 @keyframes coinTurn{0%{transform:rotateY(-200deg) scale(.55);opacity:0}60%{opacity:1}100%{transform:rotateY(0) scale(1)}}
 @keyframes splashOut{0%,72%{opacity:1}100%{opacity:0;visibility:hidden}}
+
+/* ---------- motion: screens rise in, numbers count, bars grow, the brass coin turns ---------- */
+main{perspective:1200px}
+@keyframes rise{from{opacity:0;transform:translateY(16px) rotateX(9deg)}to{opacity:1;transform:none}}
+main.enter>*{animation:rise .5s cubic-bezier(.2,.7,.2,1) both;transform-origin:50% 0}
+main.enter>*:nth-child(2){animation-delay:.05s}main.enter>*:nth-child(3){animation-delay:.1s}main.enter>*:nth-child(4){animation-delay:.15s}
+main.enter>*:nth-child(5){animation-delay:.2s}main.enter>*:nth-child(6){animation-delay:.25s}main.enter>*:nth-child(n+7){animation-delay:.3s}
+main>h2::before,.day h2::before{content:"";display:inline-block;width:1.3em;height:1.3em;margin-right:.45em;vertical-align:-.28em;border-radius:50%;background:url(assets/logo-96.png) center/cover;box-shadow:0 0 0 1.5px var(--pittal),0 2px 6px rgba(0,0,0,.25);animation:coinSpin 7s ease-in-out infinite}
+@keyframes coinSpin{0%,70%{transform:rotateY(0)}85%{transform:rotateY(180deg)}100%{transform:rotateY(360deg)}}
+.top{overflow:hidden}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent) no-repeat;background-size:30% 100%;animation:shimmer 5s linear infinite}
+@keyframes shimmer{from{background-position:-40% 0}to{background-position:140% 0}}
+.tile{transition:transform .25s,box-shadow .25s;transform-style:preserve-3d}
+@media (hover:hover){.tile:hover{transform:translateY(-4px) rotateX(7deg);box-shadow:0 10px 18px rgba(7,42,30,.16)}.card{transition:box-shadow .25s}.card:hover{box-shadow:0 6px 18px rgba(7,42,30,.08)}}
+@keyframes growY{from{scale:1 0}}@keyframes growX{from{scale:0 1}}
+.col .bar{transform-origin:50% 100%;animation:growY .8s cubic-bezier(.2,.7,.2,1) both}
+.hbar .bar{transform-origin:0 50%;animation:growX .8s cubic-bezier(.2,.7,.2,1) both}
+.spark polyline{stroke-dasharray:600;animation:draw 1.2s ease-out both}@keyframes draw{from{stroke-dashoffset:600}to{stroke-dashoffset:0}}
+.sheet{animation:fadeIn .2s both}.sheet>div{animation:sheetUp .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes fadeIn{from{opacity:0}}@keyframes sheetUp{from{opacity:0;translate:0 44px}}
+.toast{animation:pop .3s cubic-bezier(.2,1.4,.4,1) both}@keyframes pop{from{opacity:0;scale:.85}}
+.tabs button[aria-current=page] svg{animation:hop .5s cubic-bezier(.2,1.6,.4,1)}@keyframes hop{0%{translate:0 6px;scale:.8}100%{translate:0 0;scale:1}}
+.chip{transition:transform .12s,background .15s}.chip:active{transform:scale(.94)}
+.item{transition:background .15s,padding-left .2s}@media (hover:hover){button.item:hover{padding-left:.7rem}}
+.burst{position:fixed;inset:0;z-index:70;display:grid;place-items:center;pointer-events:none}
+.burst span{width:96px;height:96px;border-radius:50%;display:grid;place-items:center;font-size:3rem;color:#fdf6dc;background:var(--vana2);box-shadow:0 0 0 3px var(--pittal),0 0 0 14px rgba(201,162,74,.25),0 16px 40px rgba(0,0,0,.35);animation:burst .75s cubic-bezier(.2,1.3,.4,1) both}
+@keyframes burst{0%{scale:.2;opacity:0;rotate:-40deg}45%{scale:1.08;opacity:1;rotate:0deg}80%{scale:1;opacity:1}100%{scale:1.25;opacity:0}}
+/* home overview: a card with depth, a floating coin and drifting leaves */
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:1rem;margin-bottom:.9rem;color:#f5f4ea;border:1px solid var(--pittal);
+  background:radial-gradient(120% 140% at 0% 0%,#17604a 0%,#0d3b2a 45%,#072a1e 100%);box-shadow:0 14px 30px rgba(7,42,30,.28),inset 0 1px 0 rgba(240,213,138,.35);
+  transform:rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));transition:transform .25s ease-out;transform-style:preserve-3d}
+.hero-in{display:flex;gap:.9rem;align-items:center;position:relative}
+.hero .coin.big{width:76px;height:76px;flex:none;animation:float3d 6s ease-in-out infinite;transform-style:preserve-3d}
+@keyframes float3d{0%,100%{transform:translateY(0) rotateY(-20deg) rotateX(6deg)}50%{transform:translateY(-7px) rotateY(20deg) rotateX(-5deg)}}
+.hero .hi{margin:0 0 .45rem;font-family:var(--display);font-weight:700;color:var(--pittal2);font-size:1.05rem}
+.hstats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem .9rem}
+@media (min-width:640px){.hstats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.hstats b{display:block;font-family:var(--display);font-size:1.55rem;line-height:1.1;color:#fff}
+.hstats span{font-size:.78rem;color:#cfd9c9}
+.hero .hdx{margin:.7rem 0 0;position:relative;align-items:center}
+.hero .hdx .small{color:#cfd9c9}
+.hero .chip{background:rgba(255,255,255,.1);border-color:rgba(240,213,138,.5);color:#fdf6dc;min-height:34px}
+.leaf{position:absolute;width:22px;height:12px;border-radius:0 100% 0 100%;background:linear-gradient(135deg,#8fd3a8,#2f8f63);opacity:.28;animation:drift 11s linear infinite}
+.leaf.l1{left:62%;top:-14px}.leaf.l2{left:82%;top:-14px;animation-duration:14s;animation-delay:-5s;scale:.8}.leaf.l3{left:40%;top:-14px;animation-duration:17s;animation-delay:-9s;scale:1.2;background:linear-gradient(135deg,#f0d58a,#c9a24a)}
+@keyframes drift{0%{transform:translate(0,0) rotate(0)}50%{transform:translate(-26px,90px) rotate(160deg)}100%{transform:translate(18px,200px) rotate(340deg);opacity:0}}
+/* consent forms */
+.a4.consent{font-size:11pt}
+.a4 .cbody{white-space:pre-wrap;margin-top:3mm;line-height:1.55;text-align:justify}
+.a4 .signs{margin-top:auto;padding-top:12mm;display:grid;grid-template-columns:1fr 1fr;gap:12mm 14mm;font-size:10pt}
+.a4 .sline{border-top:.8pt solid #333;margin-bottom:1.5mm;height:0}
+.a4 .fillline{display:inline-block;min-width:22mm;border-bottom:.6pt dotted #555;height:1em}
+.tabs button{min-width:0}.tabs button span{white-space:nowrap}
+@media (max-width:380px){.tabs button{font-size:.7rem}}
 
 /* A4 prescription */
 #print-root{position:fixed;inset:0;z-index:50;background:#3b4a42;overflow:auto;padding:0 0 2rem}

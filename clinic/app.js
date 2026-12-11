@@ -113,10 +113,13 @@ async function go(view, arg){
   }
   state.dirty = false; state.view = view;
   document.querySelectorAll('.tabs button').forEach(b=>{ if(b.dataset.v===view) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); });
-  const hash = {today:'today', pk:'panchakarma', reports:'reports', setup:'clinic-setup'}[view];
+  const hash = {today:'today', pk:'panchakarma', accounts:'accounts', reports:'reports', setup:'clinic-setup'}[view];
   if(hash && location.hash!=='#'+hash){ try{ history.replaceState(null,'','#'+hash); }catch(e){} }
   window.scrollTo(0,0);
-  VA.views[view](arg);
+  const el = main(); el.classList.remove('enter'); void el.offsetWidth; el.classList.add('enter');      // each screen rises into place
+  clearTimeout(go.t); go.t = setTimeout(()=>el.classList.remove('enter'),1100);
+  await VA.views[view](arg);
+  if(VA.m) VA.m.after();
 }
 
 /* ---------- patient search ---------- */
@@ -147,6 +150,7 @@ async function viewToday(){
     h('h2',{class:'grow'}, backdated() ? t('नोंदीची तारीख','Entry date') : t('आजची ओपीडी','Today’s OPD')),
     dateIn, backdated() && h('button',{class:'btn',onclick:()=>{ setEntryDate(today); viewToday(); }},t('आज','Today'))));
   if(backdated()) m.append(h('div',{class:'banner'},t('मागील तारखेच्या नोंदी चालू: ','Back-dated entry is on: '), h('b',null,dmy(state.entryDate)), t('. सर्व नवीन भेटी याच तारखेला जातील.','. All new visits go to this date.')));
+  else if(VA.m){ const slot = h('div'); m.prepend(slot); VA.m.hero().then(e=>slot.replaceWith(e)).catch(()=>slot.remove()); }   // month at a glance; skipped while back-dating
 
   const results = h('div',{class:'card',hidden:true});
   const search = h('input',{class:'search',type:'search',placeholder:t('नाव, मोबाईल, गाव किंवा रजि. नं.','Name, mobile, village or reg. no.'),autocomplete:'off','aria-label':t('रुग्ण शोधा','Search patient'),
@@ -223,7 +227,7 @@ function newPatient(prefill, existing, onDone){
     const village = h('input',{value:p.village||'',list:datalist('dl-village','village'),autocomplete:'off',maxlength:80});
     const mobile = h('input',{type:'tel',inputmode:'numeric',maxlength:10,value:p.mobile||'',autocomplete:'off'});
     const oldreg = h('input',{value:p.old_reg_no||'',maxlength:30,autocomplete:'off'});
-    const consent = h('input',{type:'checkbox',checked:p.research_consent});
+    const nowa = h('input',{type:'checkbox',checked:p.no_wa});
     const allergy = h('input',{value:p.allergies||'',maxlength:200,autocomplete:'off'}), pasthx = h('input',{value:p.history||'',maxlength:300,autocomplete:'off'});
     const dup = h('div');
     const checkDup = ()=>{
@@ -239,7 +243,7 @@ function newPatient(prefill, existing, onDone){
       if(!nm){ name.focus(); return toast(t('नाव लिहा','Enter the name')); }
       if(mobile.value && !/^\d{10}$/.test(mobile.value.trim())){ mobile.focus(); return toast(t('मोबाईल १० अंकी हवा (किंवा रिकामा ठेवा)','Mobile must be 10 digits (or leave it empty)')); }
       p.name = nm; p.village = village.value.trim(); p.mobile = mobile.value.trim(); p.old_reg_no = oldreg.value.trim();
-      p.research_consent = consent.checked; p.allergies = allergy.value.trim(); p.history = pasthx.value.trim();
+      p.no_wa = nowa.checked; p.allergies = allergy.value.trim(); p.history = pasthx.value.trim();
       const a = parseInt(age.value,10);
       p.birth_year = isFinite(a) ? parseInt(state.entryDate.slice(0,4),10) - a : (p.birth_year||null);
       if(!existing) p.registered_on = state.entryDate;
@@ -252,10 +256,9 @@ function newPatient(prefill, existing, onDone){
       field(t('पूर्ण नाव','Full name')+' *',name),
       h('div',{class:'grid tight'}, field(t('वय (वर्षे)','Age (years)'),age), field(t('गाव','Village'),village), field(t('मोबाईल (ऐच्छिक)','Mobile (optional)'),mobile)),
       h('span',{class:'small muted'},t('लिंग','Sex')), chipsOne(Object.keys(SEX).map(k=>[k,sexLabel(k)]), p.sex, v=>{ p.sex=v; }),
-      h('details',{open:!!(p.old_reg_no||p.allergies||p.history)||backdated()}, h('summary',{class:'small muted',style:'cursor:pointer;margin-bottom:.4rem'},t('अधिक: ॲलर्जी, पूर्व व्याधी, जुना नंबर','More: allergies, past illness, old number')),
-        field(t('ॲलर्जी / असात्म्य','Allergies'),allergy), field(t('पूर्व व्याधी व चालू औषधे','Past illness and current medicines'),pasthx), field(t('जुन्या रजिस्टरचा नंबर','Old register number'),oldreg)),
-      h('label',{class:'row',style:'margin:.7rem 0;gap:.6rem;align-items:flex-start'},consent,
-        h('span',{class:'grow small'},t('रुग्णाने संमती दिली: नाव व ओळख वगळून माझी माहिती संशोधनासाठी वापरता येईल.','Patient consents: my data may be used for research without my name or identity.'))),
+      h('details',{open:!!(p.old_reg_no||p.allergies||p.history)||backdated()}, h('summary',{class:'small muted',style:'cursor:pointer;margin:.3rem 0 .5rem'},t('अधिक: ॲलर्जी, पूर्व व्याधी, जुना नंबर','More: allergies, past illness, old number')),
+        field(t('ॲलर्जी / असात्म्य','Allergies'),allergy), field(t('पूर्व व्याधी व चालू औषधे','Past illness and current medicines'),pasthx), field(t('जुन्या रजिस्टरचा नंबर','Old register number'),oldreg),
+        h('label',{class:'row',style:'margin:.2rem 0 .6rem;gap:.6rem'},nowa,h('span',{class:'grow small'},t('या रुग्णाला WhatsApp संदेश पाठवू नका','Do not send WhatsApp messages to this patient')))),
       h('div',{class:'row'},
         h('button',{class:'btn grow',onclick:close},t('रद्द','Cancel')),
         !existing && h('button',{class:'btn grow',onclick:()=>save(true)},t('नोंदवा, रांगेत घ्या','Register, add to queue')),

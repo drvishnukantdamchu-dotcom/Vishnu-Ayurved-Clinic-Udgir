@@ -69,6 +69,7 @@ async function viewVisit(arg){
     h('div',{class:'row',style:'margin-top:.5rem'},
       h('span',{class:'small'},history.length ? t('फॉलो-अप, आधीच्या भेटी: ','Follow-up, earlier visits: ')+history.length : t('पहिली भेट','First visit')),
       h('span',{class:'grow'}), visitDate),
+    /^\d{10}$/.test(q.mobile||'') && h('div',{class:'row',style:'margin-top:.5rem'},h('a',{class:'btn',href:'https://wa.me/91'+q.mobile,target:'_blank',rel:'noopener'},'WhatsApp'),h('a',{class:'btn',href:'tel:+91'+q.mobile},t('फोन करा','Call')+' '+q.mobile)),
     (q.allergies||q.history) && h('div',{class:'alert'}, q.allergies && [h('b',null,t('ॲलर्जी: ','Allergy: ')),q.allergies,'  '], q.history && [h('b',null,t('पूर्व व्याधी: ','Past illness: ')),q.history])); };
   drawHead();
 
@@ -76,12 +77,12 @@ async function viewVisit(arg){
   m.append(h('div',{class:'two'},left,right));
 
   /* history: beside the form on wide screens, folded above it on phones */
-  if(history.length || pks.length){
+  if(history.length || pks.length || (p.consents||[]).length){
     const body = [history.slice(0,4).map(summary),
       history.length>4 && h('details',null,h('summary',{class:'small muted',style:'cursor:pointer'},t('आणखी ','More: ')+(history.length-4)),history.slice(4).map(summary)),
       pks.length>0 && h('div',{class:'hist'},h('p',null,h('b',null,t('पंचकर्म सत्रे','Panchakarma sessions'))),
         pks.slice(0,12).map(s=>h('p',null,'• '+dmy(s.session_date)+', '+s.procedure+(s.session_no?' '+s.session_no+(s.total?'/'+s.total:''):'')))),
-      VA.x.trends(all)];
+      VA.x.trends(all), VA.m.consentHist(p)];
     const wide = window.matchMedia('(min-width:900px)').matches;
     (wide?right:left).append(h('details',{class:'card',open:wide},h('summary',null,t('मागील भेटी','Earlier visits')+' ('+history.length+')'),body));
   }
@@ -198,11 +199,12 @@ async function viewVisit(arg){
     const pNow = mem.P.get(p.id) || p;
     if(ex.prakriti && ex.prakriti!==pNow.prakriti) await db.put('patients',Object.assign({},pNow,{prakriti:ex.prakriti}));
     ls.del('va-draft'); state.dirty = false; state.form = null;
-    toast(t('भेट जतन झाली','Visit saved'));
+    toast(t('भेट जतन झाली','Visit saved')); if(VA.m) VA.m.burst();
     if(print) openRx(mem.P.get(p.id), saved, ()=>go('today')); else go('today');
   };
   state.form.save = save;
-  left.append(h('p',null,h('button',{class:'btn',onclick:()=>VA.x.certSheet(mem.P.get(p.id)||p,v,c=>{ v.certs = (v.certs||[]).concat(c); touch(); })},t('प्रमाणपत्र / संदर्भ पत्र','Certificate / referral letter'))));
+  left.append(h('p',null,h('button',{class:'btn',onclick:()=>VA.x.certSheet(mem.P.get(p.id)||p,v,c=>{ v.certs = (v.certs||[]).concat(c); touch(); })},t('प्रमाणपत्र / संदर्भ पत्र','Certificate / referral letter')),' ',
+    h('button',{class:'btn',onclick:()=>VA.m.consentSheet(mem.P.get(p.id)||p,{proc:VA.m.procKey(v.pk_advice)})},t('संमतीपत्र','Consent form'))));
   left.append(h('div',{class:'savebar'},
     h('button',{class:'btn',onclick:()=>go('today')},t('मागे','Back')),
     h('button',{class:'btn primary',onclick:()=>save(false)},t('जतन करा','Save')),
