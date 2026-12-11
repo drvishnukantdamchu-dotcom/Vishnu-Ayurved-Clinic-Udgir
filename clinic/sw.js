@@ -1,7 +1,7 @@
 /* Keeps the app itself available without a connection. Patient data is not stored here;
    it lives in the browser's database (IndexedDB) and in your Supabase project. */
-const CACHE = 'va-opd-v4';
-const SHELL = ['./','index.html','style.css','config.js','store.js','sync.js','app.js','visit.js','extra.js','more.js','views.js','vendor/supabase.js','manifest.webmanifest',
+const CACHE = 'va-opd-v5';
+const SHELL = ['./','index.html','style.css','config.js','install.js','store.js','sync.js','app.js','visit.js','extra.js','more.js','views.js','vendor/supabase.js','manifest.webmanifest',
   'assets/logo-96.png','assets/icon-192.png','assets/icon-512.png','assets/header.webp','fonts/baloo2.woff','fonts/devanagari.woff'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('va-opd-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));

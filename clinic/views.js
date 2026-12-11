@@ -201,6 +201,16 @@ async function viewSetup(){
     }
   }
 
+  /* install on this computer or phone */
+  if(VA.install && !VA.PREVIEW){ const I = VA.install, done = I.installed();
+    m.append(h('div',{class:'card'},h('h3',{style:'margin-bottom:.4rem'},t('ॲप म्हणून install करा','Install as an app')),
+      done ? h('p',{class:'small'},'✓ '+t('हे ॲप या डिव्हाइसवर install झालेले आहे आणि वेगळ्या खिडकीत उघडले आहे.','This app is installed on this device and running in its own window.'))
+      : I.can() ? [h('p',{class:'small muted',style:'margin:.1rem 0 .6rem'},t('Install केल्यावर ॲप Desktop, Start menu / Dock मध्ये येते, वेगळ्या खिडकीत उघडते आणि इंटरनेटशिवायही चालते.','Once installed the app sits on the Desktop and in the Start menu or Dock, opens in its own window and works without internet.')),
+          h('button',{class:'btn primary',onclick:async()=>{ if(await I.prompt()) toast(t('ॲप install झाले','App installed')); viewSetup(); }},'⤓ '+t('या कम्प्युटरवर install करा','Install on this computer'))]
+      : h('p',{class:'small'},I.steps(t)),
+      !done && h('p',{class:'small muted',style:'margin:.5rem 0 0'},t('Install केलेल्या ॲपमध्ये पहिल्यांदा सेटअपमधून एकदा लॉगिन करा; त्यानंतर नोंदी cloud मधून येतात.','In the installed app, sign in once from Setup; your records then come from the cloud.'))));
+  }
+
   /* clinic details */
   const f = {}; const inp = (k,attrs)=> (f[k] = h('input',Object.assign({value:C[k]||'',autocomplete:'off'},attrs||{})));
   m.append(h('div',{class:'card'},h('h3',{style:'margin-bottom:.4rem'},t('क्लिनिकची माहिती (प्रिस्क्रिप्शनवर छापली जाते)','Clinic details (printed on the prescription)')),
@@ -294,6 +304,9 @@ async function boot(){
   }
   shell(); VA.x.boot();
   $('#sync').addEventListener('click',()=>go('setup'));
+  const ib = $('#install'), showInstall = ()=>{ ib.hidden = !(VA.install && VA.install.can() && !VA.install.installed()); ib.textContent = '⤓ '+t('Install करा','Install'); };
+  ib.addEventListener('click',async()=>{ if(await VA.install.prompt()) toast(t('ॲप install झाले','App installed')); showInstall(); });
+  window.addEventListener('va-install',()=>{ showInstall(); if(state.view==='setup' && !document.querySelector('.sheet')) viewSetup(); }); showInstall();
   window.addEventListener('va-sync',()=>{ pill(); });
   window.addEventListener('va-pulled',()=>{ shell(); if(state.view!=='visit' && !document.querySelector('.sheet')) VA.views[state.view](); });
   const start = {'#panchakarma':'pk','#accounts':'accounts','#reports':'reports','#clinic-setup':'setup'}[location.hash] || 'today';

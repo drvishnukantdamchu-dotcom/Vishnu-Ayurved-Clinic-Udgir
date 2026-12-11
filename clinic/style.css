@@ -28,6 +28,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .top .name{font-family:var(--display);font-weight:700;font-size:1.08rem;line-height:1.15;flex:1;min-width:0;color:var(--pittal2)}
 .top .name small{display:block;font-family:var(--text);font-weight:400;font-size:.74rem;color:#cfd9c9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pill{border:1px solid rgba(240,213,138,.5);background:rgba(0,0,0,.25);color:#f5f4ea;border-radius:999px;padding:.3rem .7rem;font-size:.8rem;min-height:34px;cursor:pointer;white-space:nowrap}
+.pill.inst{background:var(--pittal);color:#072a1e;border-color:var(--pittal2);font-weight:700}
 .pill[data-s=idle]{border-color:#8fd3a8}.pill[data-s=error],.pill[data-s=signedout]{border-color:#f0a0a8;color:#ffd9dc}
 
 /* navigation: bottom bar on phones, left rail on wide screens */

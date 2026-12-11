@@ -45,6 +45,13 @@
 5. ॲप उघडा → **सेटअप** → URL आणि Publishable key टाका → **जोडा** → ईमेल-पासवर्डने लॉगिन.
 6. प्रत्येक डिव्हाइसवर पायरी ५ एकदा करा. Chrome मध्ये "Add to Home screen / Install" केल्यास ॲपसारखे उघडते.
 
+## कम्प्युटर / मोबाईलवर install
+
+- **Windows:** Chrome किंवा Microsoft Edge मध्ये ॲप उघडा → वरचे "⤓ Install करा" बटण (किंवा पत्त्याच्या पट्टीतील ⊕ चिन्ह) → Install. ॲप Desktop व Start menu मध्ये येते.
+- **Mac:** Chrome मध्ये तसेच Install, किंवा Safari मध्ये File → Add to Dock.
+- **Android:** Chrome ⋮ → Install app. **iPhone:** Safari → Share → Add to Home Screen.
+- Install केलेल्या ॲपमध्ये सेटअपमधून एकदा लॉगिन करा. नवीन आवृत्ती आपोआप येते; पुन्हा install करावे लागत नाही.
+
 ## लक्षात ठेवा
 
 - नोंद आधी डिव्हाइसवर जतन होते; वरच्या कोपऱ्यात "✓ cloud जतन" दिसले की ती cloud मध्ये पोहोचली.
@@ -57,4 +64,4 @@
 ## फाईल्स
 
 `index.html`, `style.css`, `store.js` (डिव्हाइसवरील साठवण), `sync.js` (cloud sync), `app.js`, `visit.js`, `views.js` (पडदे),
-`extra.js` (साचे, रांग, lab, charts, import, PIN), `more.js` (संमतीपत्रे, हिशोब, शोध, WhatsApp यादी, motion), `sw.js` (ऑफलाइन), `supabase-setup.sql` (database), `vendor/supabase.js` (Supabase library v2.120.0).
+`extra.js` (साचे, रांग, lab, charts, import, PIN), `more.js` (संमतीपत्रे, हिशोब, शोध, WhatsApp यादी, motion), `install.js` (install बटण), `sw.js` (ऑफलाइन), `supabase-setup.sql` (database), `vendor/supabase.js` (Supabase library v2.120.0).
